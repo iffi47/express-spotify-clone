@@ -5,6 +5,7 @@ const mongoose = require("mongoose");
 const userRouter = require("./routes/userRoutes");
 const PORT = process.env.PORT || 5000;
 const { StatusCodes } = require("http-status-codes");
+const artistRouter = require("./routes/artistRoutes");
 
 //Initailize app
 const app = express();
@@ -12,6 +13,7 @@ const app = express();
 app.use(express.json());
 //Routes
 app.use("/api/users", userRouter);
+app.use("/api/artist", artistRouter);
 
 //Error handling middleware
 //404
