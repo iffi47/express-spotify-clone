@@ -31,6 +31,17 @@ const protect = asyncHandler(async (req, res, next) => {
  }
 });
 
+// middleware to check if user is admin or not.
+const isAdmin = asyncHandler(async (req, res, next) =>{
+  if(req.user && req.user.isAdmin){
+    next()
+  }else{
+    res.status(StatusCodes.FORBIDDEN)
+    throw new Error("User is not authorized for admin tasks!")
+  }
+})
+
 module.exports = {
-  protect,
-}
+ protect,
+ isAdmin,
+};
