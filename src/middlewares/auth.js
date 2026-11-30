@@ -6,28 +6,26 @@ const { StatusCodes } = require("http-status-codes");
 
 //Authrozied User
 const protect = asyncHandler(async (req, res, next) => {
- let token;
- //check if user attaching token to the header
- if (!req.headers.authorization) {
+ const authorization = req.headers.authorization;
+ if (!authorization || !authorization.startsWith("Bearer ")) {
   res.status(StatusCodes.UNAUTHORIZED);
-  throw new Error("No Token attached to the header");
+  throw new Error("A Bearer token is required in the Authorization header.");
  }
- //if exists
- if (
-  req.headers.authorization &&
-  req.headers.authorization.startsWith("Bearer")
- ) {
-  try {
-   token = req.headers.authorization.split(" ")[1];
-   const decoded = jwt.verify(token, process.env.JWT);
-   //Set req.user to the user found in the token
-   req.user = await User.findById(decoded.id).select("-password");
-   next();
-  } catch (error) {
-   console.log(error);
+
+ try {
+  const token = authorization.slice("Bearer ".length).trim();
+  if (!token) {
    res.status(StatusCodes.UNAUTHORIZED);
-   throw new Error("Not Authorized user!");
+   throw new Error("A Bearer token is required in the Authorization header.");
   }
+  const decoded = jwt.verify(token, process.env.JWT);
+  //Set req.user to the user found in the token
+  req.user = await User.findById(decoded.id).select("-password");
+  next();
+ } catch (error) {
+  console.log(error);
+  res.status(StatusCodes.UNAUTHORIZED);
+  throw new Error("Not Authorized user!");
  }
 });
 
