@@ -5,6 +5,25 @@ require("../models/Song");
 require("../models/Album");
 const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
 
+const normalizeGenres = (genres) => {
+ let parsedGenres = genres;
+ if (typeof genres === "string") {
+  try {
+   parsedGenres = JSON.parse(genres);
+  } catch {
+   parsedGenres = [genres];
+  }
+ }
+ if (!Array.isArray(parsedGenres)) parsedGenres = [parsedGenres];
+ if (
+  !parsedGenres.length ||
+  parsedGenres.some((genre) => typeof genre !== "string" || !genre.trim())
+ ) {
+  return null;
+ }
+ return parsedGenres.map((genre) => genre.trim());
+};
+
 //@desc - Register new user
 //@route - POST /api/artist
 //@access - Admin only
@@ -19,20 +38,11 @@ const createArtist = asyncHandler(async (req, res) => {
   res.status(StatusCodes.BAD_REQUEST);
   throw new Error("Data is required!");
  }
- let artistGenres = genres;
- if (typeof genres === "string") {
-  try {
-   artistGenres = JSON.parse(genres);
-  } catch {
-   artistGenres = [genres];
-  }
- }
- if (!Array.isArray(artistGenres)) artistGenres = [artistGenres];
- if (!artistGenres.length || artistGenres.some((genre) => typeof genre !== "string" || !genre.trim())) {
+ const artistGenres = normalizeGenres(genres);
+ if (!artistGenres) {
   res.status(StatusCodes.BAD_REQUEST);
   throw new Error("Genres must be a non-empty list of strings.");
  }
- artistGenres = artistGenres.map((genre) => genre.trim());
  const existingArtist = await Artist.findOne({ name });
  if (existingArtist) {
   res.status(StatusCodes.BAD_REQUEST);
@@ -107,6 +117,49 @@ const getArtists = asyncHandler (async (req, res) => {
    totalArtist: count,
   });
 })
+//@desc - Get Artist by ID
+//@route - GET /api/artist/:id
+//@access - Public
+const getArtistById = asyncHandler(async (req, res) => {
+ const id = req.params.id;
+ const artist = await Artist.findById(id).select("-isVerified").populate("songs","title duration")
+ if(artist){
+  res.status(StatusCodes.OK).json(artist)
+ }else{
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("Artist not found")
+ }
+});
 
+//@desc - Update Single Artist
+//@route - PUT /api/artist/:i
+//@access - Public
+const updateArtist = asyncHandler(async (req, res) => {
+ const id = req.params.id;
+ const { name, bio, genres, isVerified } = req.body;
+ const artist = await Artist.findById(id);
+ if (!artist) {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("Artist not found");
+ }
 
-module.exports = { createArtist, getArtists };
+ if (name !== undefined) artist.name = name;
+ if (bio !== undefined) artist.bio = bio;
+ //  if (genres !== undefined) {
+ //   const artistGenres = normalizeGenres(genres);
+ //   if (!artistGenres) {
+ //    res.status(StatusCodes.BAD_REQUEST);
+ //    throw new Error("Genres must be a non-empty list of strings.");
+ //   }
+ //   artist.genres = artistGenres;
+ //  }
+ if (isVerified !== undefined) artist.isVerified = isVerified;
+ if (req.file) {
+  const result = await uploadToCloudinary(req.file.path, "spotify/artists");
+  artist.image = result.secure_url;
+ }
+ await artist.save();
+ res.status(StatusCodes.OK).json(artist);
+});
+
+module.exports = { createArtist, getArtists, getArtistById, updateArtist };
