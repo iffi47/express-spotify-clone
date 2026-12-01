@@ -1,8 +1,8 @@
 const asyncHandler = require("express-async-handler");
 const { StatusCodes } = require("http-status-codes");
 const Artist = require("../models/Artist");
-require("../models/Song");
-require("../models/Album");
+const Song = require("../models/Song");
+const Album = require("../models/Album");
 const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
 
 const normalizeGenres = (genres) => {
@@ -133,7 +133,7 @@ const getArtistById = asyncHandler(async (req, res) => {
 
 //@desc - Update Single Artist
 //@route - PUT /api/artist/:i
-//@access - Public
+//@access - Private
 const updateArtist = asyncHandler(async (req, res) => {
  const id = req.params.id;
  const { name, bio, genres, isVerified } = req.body;
@@ -162,4 +162,23 @@ const updateArtist = asyncHandler(async (req, res) => {
  res.status(StatusCodes.OK).json(artist);
 });
 
-module.exports = { createArtist, getArtists, getArtistById, updateArtist };
+
+//@desc - Delete Single Artist
+//@route - DELETE /api/artist/:i
+//@access - Private
+const deleteArtist = asyncHandler(async (req, res) => {
+ const id = req.params.id;
+ const artist = await Artist.findById(id);
+ if(artist){
+   await Song.deleteMany({artist: artist._id});
+   await Album.deleteMany({artist: artist._id});
+   await Artist.deleteOne({ _id: artist._id });
+   res.status(StatusCodes.OK).json({message:"Artist removed!"})
+ }else{
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("Artist not found!")
+ }
+});
+
+
+module.exports = { createArtist, getArtists, getArtistById, updateArtist, deleteArtist };

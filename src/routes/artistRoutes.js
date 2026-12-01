@@ -4,6 +4,7 @@ const {
  getArtists,
  getArtistById,
  updateArtist,
+ deleteArtist,
 } = require("../controllers/artistController");
 const { protect, isAdmin } = require("../middlewares/auth");
 const artistRouter = express.Router();
@@ -21,7 +22,7 @@ artistRouter.put(
  upload.single("image"),
  updateArtist,
 );
-
+artistRouter.delete("/:id", protect, isAdmin, deleteArtist);
 
 
 module.exports = artistRouter;
