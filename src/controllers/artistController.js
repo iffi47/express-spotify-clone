@@ -180,5 +180,39 @@ const deleteArtist = asyncHandler(async (req, res) => {
  }
 });
 
+//@desc - get top 10 artists
+//@route - GET /api/artists/top?limit=10
+//@access - Public
+const getTopTenArtists = asyncHandler(async (req, res) => {
+ const {limit }= req.query;
+ const artist = await Artist.find().sort({followers:-1}).limit(+limit);
+ if(!artist|| artist.length===0){
+  res.status(StatusCodes.NOT_FOUND)
+  throw new Error("Data not found!")
+ }
+ res.status(StatusCodes.OK).json({message:"Successfull", artists: artist});
+});
 
-module.exports = { createArtist, getArtists, getArtistById, updateArtist, deleteArtist };
+//@desc - get artist top songs
+//@route - GET /api/artists/:id/top-songs?limit=10
+//@access - Public
+const getTopSongsOfArtist= asyncHandler(async (req, res) => {
+  const {limit} = req.query;
+ const songs = await Song.find().sort({plays:-1}).limit(+limit).populate("album", "title coverImage");
+ if(songs.length>0){
+  res.status(StatusCodes.OK).json({message:"Data fetch successfully!", songs})
+ }else{
+  res.status(StatusCodes.NOT_FOUND)
+  throw new Error("Data not found!")
+ }
+});
+
+module.exports = {
+ createArtist,
+ getArtists,
+ getArtistById,
+ updateArtist,
+ deleteArtist,
+ getTopTenArtists,
+ getTopSongsOfArtist,
+};
