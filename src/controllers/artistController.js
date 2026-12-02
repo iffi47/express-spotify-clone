@@ -24,7 +24,7 @@ const normalizeGenres = (genres) => {
  return parsedGenres.map((genre) => genre.trim());
 };
 
-//@desc - Register new user
+//@desc - Create new Artist
 //@route - POST /api/artist
 //@access - Admin only
 const createArtist = asyncHandler(async (req, res) => {
@@ -70,53 +70,52 @@ const createArtist = asyncHandler(async (req, res) => {
 });
 
 //@desc - Get all Artists list with filtering and pagination
-//@route - POST /api/artist?genre=Rock&search=pink&page=1&limit=10
+//@route - GET /api/artist?genre=Rock&search=pink&page=1&limit=10
 //@access - Public
-const getArtists = asyncHandler (async (req, res) => {
-  const { genre, search, page = 1, limit = 10 } = req.query;
-  const conditions = [];
-  if (genre !== undefined && typeof genre !== "string") {
-   res.status(StatusCodes.BAD_REQUEST);
-   throw new Error("Genre must be a string.");
-  }
-  if (genre?.trim()) {
-   const genreTerm = genre.trim();
-   const escapedGenre = genreTerm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-   conditions.push({
-    $or: [
-     { genres: genreTerm },
-     { genres: { $regex: `"${escapedGenre}"` } },
-    ],
-   });
-  }
-  if (search !== undefined && typeof search !== "string") {
-   res.status(StatusCodes.BAD_REQUEST);
-   throw new Error("Search must be a string.");
-  }
-  if (search?.trim()) {
-   const searchTerm = search.trim();
-   conditions.push({ $or: [
+const getArtists = asyncHandler(async (req, res) => {
+ const { genre, search, page = 1, limit = 10 } = req.query;
+ const conditions = [];
+ if (genre !== undefined && typeof genre !== "string") {
+  res.status(StatusCodes.BAD_REQUEST);
+  throw new Error("Genre must be a string.");
+ }
+ if (genre?.trim()) {
+  const genreTerm = genre.trim();
+  const escapedGenre = genreTerm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  conditions.push({
+   $or: [{ genres: genreTerm }, { genres: { $regex: `"${escapedGenre}"` } }],
+  });
+ }
+ if (search !== undefined && typeof search !== "string") {
+  res.status(StatusCodes.BAD_REQUEST);
+  throw new Error("Search must be a string.");
+ }
+ if (search?.trim()) {
+  const searchTerm = search.trim();
+  conditions.push({
+   $or: [
     { name: { $regex: searchTerm, $options: "i" } },
     { bio: { $regex: searchTerm, $options: "i" } },
-   ] });
-  }
-  const filter = conditions.length ? { $and: conditions } : {};
-  //Count total artists with filter
-  const count = await Artist.countDocuments(filter);
-  //Pagination
-  const skip = (parseInt(page) - 1) * parseInt(limit);
-  //Get Artists
-  const artists = await Artist.find(filter)
-   .sort({ followers: -1 })
-   .limit(+limit)
-   .skip(skip);
-  res.status(StatusCodes.OK).json({
-   artists,
-   page: +page,
-   pages: Math.ceil(count / parseInt(limit)),
-   totalArtist: count,
+   ],
   });
-})
+ }
+ const filter = conditions.length ? { $and: conditions } : {};
+ //Count total artists with filter
+ const count = await Artist.countDocuments(filter);
+ //Pagination
+ const skip = (parseInt(page) - 1) * parseInt(limit);
+ //Get Artists
+ const artists = await Artist.find(filter)
+  .sort({ followers: -1 })
+  .limit(+limit)
+  .skip(skip);
+ res.status(StatusCodes.OK).json({
+  artists,
+  page: +page,
+  pages: Math.ceil(count / parseInt(limit)),
+  totalArtist: count,
+ });
+});
 //@desc - Get Artist by ID
 //@route - GET /api/artist/:id
 //@access - Public
