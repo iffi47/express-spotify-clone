@@ -47,12 +47,10 @@ const createAlbum = asyncHandler(async (req, res) => {
    "This Artist does not exist on panel, please create it's profile",
   );
  }
- console.log(existingArtist);
-
  //check if Album is already existed!
  const existingAlbum = await Album.findOne({ title });
  if (existingAlbum) {
-  res.status(StatusCode.BAD_REQUEST);
+  res.status(StatusCodes.BAD_REQUEST);
   throw new Error("This album existed already!");
  }
  console.log(existingAlbum);
@@ -83,14 +81,73 @@ const createAlbum = asyncHandler(async (req, res) => {
 });
 
 //@desc - Get all Albums
-//@route - GET /api/albums
+//@route - GET /api/albums?genre=Rock&search=pink&page=1&limit=10
 //@access - Public
-const getAlbums = asyncHandler(async (req, res) => {});
+const getAlbums = asyncHandler(async (req, res) => {
+ const { title, genre, artist, search, limit = 10, page = 1 } = req.query;
+ const conditions = [];
+ let filter = {};
+ if (genre !== undefined && typeof genre !== "string") {
+  res.status(StatusCodes.BAD_REQUEST);
+  throw new Error("Genre must be a string.");
+ }
+ if (genre?.trim()) {
+  filter.genre = genre;
+ }
+ if (search !== undefined && typeof search !== "string") {
+  res.status(StatusCodes.BAD_REQUEST);
+  throw new Error("Search must be a string.");
+ }
+ if (search?.trim()) {
+  const searchTerm = search.trim();
+  conditions.push({
+   $or: [{ description: { $regex: searchTerm, $options: "i" } }],
+  });
+ }
+ if (title !== undefined && typeof title !== "string") {
+  res.status(StatusCodes.BAD_REQUEST);
+  throw new Error("title must be string!");
+ }
+ if (title.trim()) {
+  const titleTerm = title.trim();
+  conditions.push({
+   $or: [{ title: { $regex: titleTerm, $options: "i" } }],
+  });
+ }
+ filter = conditions.length ? { $and: conditions } : {};
+ //Count total artists with filter
+ const count = await Album.countDocuments(filter);
+ //Pagination
+ const skip = (parseInt(page) - 1) * parseInt(limit);
+ //Get Albums
+ const albums = await Album.find(filter)
+  .sort({ likes: -1 })
+  .limit(+limit)
+  .skip(skip)
+  .populate("artist", "name image");
+ res.status(StatusCodes.OK).json({
+  albums,
+  page: +page,
+  pages: Math.ceil(count / parseInt(limit)),
+  totalAlbums: count,
+ });
+});
 
 //@desc - Get Album by ID
 //@route - GET /api/album/:id
 //@access - Public
-const getAlbumById = asyncHandler(async (req, res) => {});
+const getAlbumById = asyncHandler(async (req, res) => {
+ const id = req.params.id;
+ const album = await Album.findById(id)
+  .select("-isVerified")
+  .populate("artist", "name image");
+ if (album) {
+  res.status(StatusCodes.OK).json(album);
+ } else {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("album not found");
+ }
+});
 
 //@desc - Update Album
 //@route - PUT /api/album/:i
