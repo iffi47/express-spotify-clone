@@ -53,14 +53,12 @@ const createAlbum = asyncHandler(async (req, res) => {
   res.status(StatusCodes.BAD_REQUEST);
   throw new Error("This album existed already!");
  }
- console.log(existingAlbum);
  //Upload cover Image
  let imageUrl = "";
  if (req.file) {
   const result = await uploadToCloudinary(req.file.path, "spotify/album");
   imageUrl = result.secure_url;
  }
- console.log(imageUrl);
 
  //create album
  const album = await Album.create({
@@ -72,7 +70,6 @@ const createAlbum = asyncHandler(async (req, res) => {
   description,
   isExplicit: isExplicit === "true",
  });
- console.log(album);
 
  //Add album to artist's album
  existingArtist.albums.push(album._id);
@@ -139,7 +136,7 @@ const getAlbums = asyncHandler(async (req, res) => {
 const getAlbumById = asyncHandler(async (req, res) => {
  const id = req.params.id;
  const album = await Album.findById(id)
-  .select("-isVerified")
+  .select("-isExplicit")
   .populate("artist", "name image");
  if (album) {
   res.status(StatusCodes.OK).json(album);
@@ -152,7 +149,41 @@ const getAlbumById = asyncHandler(async (req, res) => {
 //@desc - Update Album
 //@route - PUT /api/album/:i
 //@access - Priva te
-const updateAlbum = asyncHandler(async (req, res) => {});
+const updateAlbum = asyncHandler(async (req, res) => {
+ const id = req.params.id;
+ const { title, artistId, releaseDate, description, isExplicit } = req.body;
+ const album = await Album.findById(id);
+ if (!album) {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("Album not found");
+ }
+ if (artistId !== undefined) {
+  const artist = await Artist.findById(artistId);
+  if (!artist) {
+   res.status(StatusCodes.NOT_FOUND);
+   throw new Error("Artist not found");
+  }
+  album.artist = artist._id;
+ }
+ if (title !== undefined) album.title = title;
+ if (description !== undefined) album.description = description;
+ if (releaseDate !== undefined) album.releaseDate = releaseDate;
+ //  if (genres !== undefined) {
+ //   const albumGenres = normalizeGenres(genres);
+ //   if (!albumGenres) {
+ //    res.status(StatusCodes.BAD_REQUEST);
+ //    throw new Error("Genres must be a non-empty list of strings.");
+ //   }
+ //   album.genres = albumGenres;
+ //  }
+ if (isExplicit !== undefined) album.isExplicit = isExplicit;
+ if (req.file) {
+  const result = await uploadToCloudinary(req.file.path, "spotify/album");
+  album.coverImage = result.secure_url;
+ }
+ await album.save();
+ res.status(StatusCodes.OK).json(album);
+});
 
 //@desc - Delete Single Album
 //@route - DELETE /api/album/:id
