@@ -105,7 +105,7 @@ const getAlbums = asyncHandler(async (req, res) => {
   res.status(StatusCodes.BAD_REQUEST);
   throw new Error("title must be string!");
  }
- if (title.trim()) {
+ if (title?.trim()) {
   const titleTerm = title.trim();
   conditions.push({
    $or: [{ title: { $regex: titleTerm, $options: "i" } }],
@@ -188,7 +188,25 @@ const updateAlbum = asyncHandler(async (req, res) => {
 //@desc - Delete Single Album
 //@route - DELETE /api/album/:id
 //@access - Private/Admin
-const deleteAlbum = asyncHandler(async (req, res) => {});
+const deleteAlbum = asyncHandler(async (req, res) => {
+ const id = req.params.id;
+ const album = await Album.findById(id);
+ if (album) {
+  //Remove album from artist's albums
+  await Artist.updateOne(
+   { _id: album.artist },
+   { $pull: { albums: album._id } },
+  );
+  //Remove album from associated songs
+  await Song.updateMany({ album: album._id }, { $pull: { album: album._id } });
+  //Delete Album
+  await Album.deleteOne({ _id: album._id });
+  res.status(StatusCodes.OK).json({ message: "Album removed!" });
+ } else {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("Album not found!");
+ }
+});
 
 //@desc - Add songs in Album
 //@route - PUT /api/album/:id/add-songs
