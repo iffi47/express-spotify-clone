@@ -7,6 +7,7 @@ const PORT = process.env.PORT || 5000;
 const { StatusCodes } = require("http-status-codes");
 const artistRouter = require("./routes/artistRoutes");
 const albumRouter = require("./routes/albumRoutes");
+const songRouter = require("./routes/songRoutes");
 
 //Initailize app
 const app = express();
@@ -16,6 +17,7 @@ app.use(express.json());
 app.use("/api/users", userRouter);
 app.use("/api/artist", artistRouter);
 app.use("/api/album", albumRouter);
+app.use("/api/song", songRouter);
 
 //Error handling middleware
 //404
