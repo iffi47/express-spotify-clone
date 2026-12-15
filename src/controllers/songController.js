@@ -30,8 +30,9 @@ const createSong = asyncHandler(async (req, res) => {
   throw new Error("Artist not found!");
  }
  //Check album is existed if provided
+ let album = null;
  if (albumId) {
-  const album = await Album.findById(albumId);
+  album = await Album.findById(albumId);
   if (!album) {
    res.status(StatusCodes.NOT_FOUND);
    throw new Error("Album not found!");
@@ -65,15 +66,14 @@ const createSong = asyncHandler(async (req, res) => {
   audioUrl: audioResult.secure_url,
   genre,
   isExplicit: isExplicit === "true",
-  featuredArtist: featuredArtist ? JSON.parse(featuredArtist) : [],
+  featuredArtists: featuredArtist ? JSON.parse(featuredArtist) : [],
   coverImage: coverImageUrl,
  });
  //Add songs into Artist songs
  artist.songs.push(song._id);
- await Artist.save();
+ await artist.save();
  //add song to album if album id is provided
- if (albumId) {
-  const album = await Album.findById(albumId);
+ if (album) {
   album.songs.push(song._id);
   await album.save();
  }
@@ -85,12 +85,69 @@ const createSong = asyncHandler(async (req, res) => {
 //@desc - Get all Songs list with filtering and pagination
 //@route - GET /api/song?genre=Rock&search=pink&page=1&limit=10
 //@access - Public
-const getSongs = asyncHandler(async (req, res) => {});
+const getSongs = asyncHandler(async (req, res) => {
+ const { artist, genre, search, page = 1, limit = 10 } = req.query;
+ const conditions = [];
+ if (genre !== undefined && typeof genre !== "string") {
+  res.status(StatusCodes.BAD_REQUEST);
+  throw new Error("Genre must be a string.");
+ }
+ if (genre?.trim()) {
+  const genreTerm = genre.trim();
+  const escapedGenre = genreTerm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  conditions.push({
+   $or: [{ genres: genreTerm }, { genres: { $regex: `"${escapedGenre}"` } }],
+  });
+ }
+ if (search !== undefined && typeof search !== "string") {
+  res.status(StatusCodes.BAD_REQUEST);
+  throw new Error("Search must be a string.");
+ }
+ if (search?.trim()) {
+  const searchTerm = search.trim();
+  conditions.push({
+   $or: [{ title: { $regex: searchTerm, $options: "i" } }],
+  });
+ }
+ const filter = conditions.length ? { $and: conditions } : {};
+ console.log(filter);
+
+ //Count total artists with filter
+ const count = await Song.countDocuments(filter);
+ //Pagination
+ const skip = (parseInt(page) - 1) * parseInt(limit);
+ //Get Songs
+ const songs = await Song.find(filter)
+  .sort({ releaseDate: -1 })
+  .limit(+limit)
+  .skip(skip)
+  .populate("artist", "name image")
+  .populate("album", "title coverImage")
+  .populate("featuredArtists", "name");
+ res.status(StatusCodes.OK).json({
+  songs,
+  page: +page,
+  pages: Math.ceil(count / parseInt(limit)),
+  totalSongs: count,
+ });
+});
 
 //@desc - Get Song by ID
 //@route - GET /api/song/:id
 //@access - Public
-const getSongById = asyncHandler(async (req, res) => {});
+const getSongById = asyncHandler(async (req, res) => {
+ const id = req.params.id;
+ const song = await Song.findById(id)
+  .populate("artist", "name image")
+  .populate("album", "title coverImage")
+  .populate("featuredArtists", "name");
+ if (song) {
+  res.status(StatusCodes.OK).json(song);
+ } else {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("Song not found");
+ }
+});
 //@desc - Update Single Song
 //@route - PUT /api/song/:id
 //@access - Private
