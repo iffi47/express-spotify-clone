@@ -142,6 +142,8 @@ const getSongById = asyncHandler(async (req, res) => {
   .populate("album", "title coverImage")
   .populate("featuredArtists", "name");
  if (song) {
+  song.plays += 1;
+  await song.save();
   res.status(StatusCodes.OK).json(song);
  } else {
   res.status(StatusCodes.NOT_FOUND);
@@ -151,7 +153,53 @@ const getSongById = asyncHandler(async (req, res) => {
 //@desc - Update Single Song
 //@route - PUT /api/song/:id
 //@access - Private
-const updateSong = asyncHandler(async (req, res) => {});
+const updateSong = asyncHandler(async (req, res) => {
+ const id = req.params.id;
+ const {
+  title,
+  artist,
+  duration,
+  album,
+  lyrics,
+  genre,
+  isExplicit,
+  featuredArtist,
+ } = req.body;
+ const song = await Song.findById(id);
+ if (!song) {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("Song not found!");
+ }
+ //Update song details
+ if (title !== undefined) song.title = title;
+ if (genre !== undefined) song.genre = genre;
+ if (album !== undefined) song.album = album;
+ if (lyrics !== undefined) song.lyrics = lyrics;
+ song.featuredArtists = featuredArtist
+  ? JSON.parse(featuredArtist)
+  : song.featuredArtists;
+ if (isExplicit !== undefined) song.isExplicit = isExplicit;
+ if (artist !== undefined) song.artist = artist;
+ if (duration !== undefined) song.duration = duration;
+ //Update cover image if provided
+ if (req.files && req.files.cover) {
+  const result = await uploadToCloudinary(
+   req.files.cover[0].path,
+   "spotify/covers",
+  );
+  song.image = result.secure_url;
+ }
+ //Update audio if provied
+ if (req.files && req.files.audio) {
+  const result = await uploadLargeAudioToCloudinary(
+   req.files.audio[0].path,
+   "spotify/audio",
+  );
+  song.audio = result.secure_url;
+ }
+ await song.save();
+ res.status(StatusCodes.OK).json(song);
+});
 
 //@desc - Delete Single Song
 //@route - DELETE /api/song/:id
@@ -159,7 +207,7 @@ const updateSong = asyncHandler(async (req, res) => {});
 const deleteSong = asyncHandler(async (req, res) => {});
 
 //@desc - Get Top songs by plays
-//@route - GET /api/song/top?limit=5
+//@route - GET /api/song/to p?limit=5
 //@access - Public
 const getTopSongs = asyncHandler(async (req, res) => {});
 
