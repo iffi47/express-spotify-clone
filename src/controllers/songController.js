@@ -224,12 +224,38 @@ const deleteSong = asyncHandler(async (req, res) => {
 //@desc - Get Top songs by plays
 //@route - GET /api/song/to p?limit=5
 //@access - Public
-const getTopSongs = asyncHandler(async (req, res) => {});
+const getTopSongs = asyncHandler(async (req, res) => {
+ const { limit } = req.query;
+ const filter = {};
+ const songs = await Song.find()
+  .sort({ plays: -1 })
+  .limit(limit)
+  .populate("artist", "name image")
+  .populate("album", "title coverImage");
+ if (songs.length < 0) {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("Songs not found!");
+ }
+ res.status(StatusCodes.OK).json({ songs });
+});
 
 //@desc - Get new released songs
 //@route - GET /api/song/new-releases?limit=5
 //@access - Public
-const getNewReleasedSongs = asyncHandler(async (req, res) => {});
+const getNewReleasedSongs = asyncHandler(async (req, res) => {
+  const { limit=10 } = req.query;
+ const filter = {};
+ const songs = await Song.find()
+  .sort({ createdAt: -1 })
+  .limit(limit)
+  .populate("artist", "name image")
+  .populate("album", "title coverImage");
+ if (songs.length < 0) {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("Songs not found!");
+ }
+ res.status(StatusCodes.OK).json({ songs });
+});
 
 module.exports = {
  createSong,
@@ -239,4 +265,4 @@ module.exports = {
  deleteSong,
  getTopSongs,
  getNewReleasedSongs,
-};
+}; 
