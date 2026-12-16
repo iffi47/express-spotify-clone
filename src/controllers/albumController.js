@@ -12,7 +12,6 @@ const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
 
 const createAlbum = asyncHandler(async (req, res) => {
  //Check if request body is defined
- console.log(req.body);
 
  if (!req.body) {
   res.status(StatusCodes.NOT_FOUND);

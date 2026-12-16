@@ -8,6 +8,7 @@ const { StatusCodes } = require("http-status-codes");
 const artistRouter = require("./routes/artistRoutes");
 const albumRouter = require("./routes/albumRoutes");
 const songRouter = require("./routes/songRoutes");
+const playlistRouter = require("./routes/playlistRoutes");
 
 //Initailize app
 const app = express();
@@ -18,6 +19,7 @@ app.use("/api/users", userRouter);
 app.use("/api/artist", artistRouter);
 app.use("/api/album", albumRouter);
 app.use("/api/song", songRouter);
+app.use("/api/playlist", playlistRouter);
 
 //Error handling middleware
 //404
