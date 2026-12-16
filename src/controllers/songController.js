@@ -204,7 +204,22 @@ const updateSong = asyncHandler(async (req, res) => {
 //@desc - Delete Single Song
 //@route - DELETE /api/song/:id
 //@access - Private
-const deleteSong = asyncHandler(async (req, res) => {});
+const deleteSong = asyncHandler(async (req, res) => {
+ const id = req.params.id;
+ const song = await Song.findById(id);
+ if (!song) {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("Song not found!");
+ }
+ //Remove song's from artist's songs
+ await Artist.updateOne({ _id: song.artist }, { $pull: { songs: song._id } });
+ //Remove song from Album if it belongs to one
+ if (song.album) {
+  await Album.updateOne({ _id: song.album }, { $pull: { songs: song._id } });
+ }
+ await song.deleteOne();
+ res.status(StatusCodes.OK).json({ message: "Song deleted successfully!" });
+});
 
 //@desc - Get Top songs by plays
 //@route - GET /api/song/to p?limit=5
