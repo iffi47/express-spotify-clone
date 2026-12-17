@@ -12,12 +12,87 @@ const {
 //@desc - Create new Playlist
 //@route - POST /api/playlist
 //@access - Private/ only admin can create album
-const createPlaylist = asyncHandler(async (req, res) => {});
+const createPlaylist = asyncHandler(async (req, res) => {
+ const { name, description, isPublic } = req.body;
+ //Validations
+ if (!name || !description) {
+  res.status(StatusCodes.BAD_REQUEST);
+  throw new Error("Please provide correct data!");
+ }
+ if (name.length < 3 || name.length > 50) {
+  res.status(StatusCodes.BAD_REQUEST);
+  throw new Error(
+   "Playlist name should be in between 3 to 50 characters long!",
+  );
+ }
+ if (description.length < 10 || description.length > 100) {
+  res.status(StatusCodes.BAD_REQUEST);
+  throw new Error(
+   "Description length should be in between 10 to 100 characters long!",
+  );
+ }
+ const existingPlaylist = await Playlist.findOne({
+  name,
+  creator: req.user._id,
+ });
+ if (existingPlaylist) {
+  res.status(StatusCodes.BAD_REQUEST);
+  throw new Error("This playlist already existed!");
+ }
+ //If user have uploaded a picture!
+ let imageUrl = "";
+ if (req.file) {
+  const result = await uploadToCloudinary(req.file.path, "spotify/playlist");
+  imageUrl = result.secure_url;
+ }
+ //Create new Playlist
+ const playlist = await Playlist.create({
+  name,
+  description,
+  isPublic,
+  coverImage: imageUrl,
+  creator: req.user._id,
+ });
+});
 
 //@desc - Get all Playlists
 //@route - GET /api/playlist?genre=Rock&search=pink&page=1&limit=10
 //@access - Public
-const getPlaylist = asyncHandler(async (req, res) => {});
+const getPlaylist = asyncHandler(async (req, res) => {
+ const { search, page = 1, limit = 10 } = req.query;
+ const conditions = [{ isPublic: true }];
+ if (search !== undefined && typeof search !== "string") {
+  res.status(StatusCodes.BAD_REQUEST);
+  throw new Error("Search must be a string.");
+ }
+ if (search?.trim()) {
+  const searchTerm = search.trim();
+  conditions.push({
+   $or: [
+    { name: { $regex: searchTerm, $options: "i" } },
+    { description: { $regex: searchTerm, $options: "i" } },
+   ],
+  });
+ }
+ const filter = conditions.length ? { $and: conditions } : {};
+ //Count total playlists with filter
+ const count = await Playlist.countDocuments(filter);
+ //Pagination
+ const skip = (parseInt(page) - 1) * parseInt(limit);
+ //Get Playlists
+ const playlists = await Playlist.find(filter)
+  .sort({ followers: -1 })
+  .limit(+limit)
+  .skip(skip)
+  .populate("creator", "name profilePicture")
+  .populate("collaborators", "name profilePicture");
+ res.status(StatusCodes.OK).json({
+  playlists,
+  page: +page,
+  pages: Math.ceil(count / parseInt(limit)),
+  totalPlaylist: count,
+ });
+});
 
 //@desc - Get user playlist
 //@route - GET /api/playlist/user/me
@@ -25,7 +100,8 @@ const getPlaylist = asyncHandler(async (req, res) => {});
 const getUserPlaylist = asyncHandler(async (req, res) => {});
 
 //@desc - Get Playlist by ID
-//@route - GET /api/playlist/:id
+//@route - GET /api/playlist/:id;
+
 //@access - Public
 const getPlaylistById = asyncHandler(async (req, res) => {});
 
