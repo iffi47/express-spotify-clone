@@ -53,6 +53,10 @@ const createPlaylist = asyncHandler(async (req, res) => {
   coverImage: imageUrl,
   creator: req.user._id,
  });
+ res.status(StatusCodes.CREATED).json({
+  playlist,
+  message: "Playlist created!",
+ });
 });
 
 //@desc - Get all Playlists
@@ -97,13 +101,43 @@ const getPlaylist = asyncHandler(async (req, res) => {
 //@desc - Get user playlist
 //@route - GET /api/playlist/user/me
 //@access - Private
-const getUserPlaylist = asyncHandler(async (req, res) => {});
+const getUserPlaylist = asyncHandler(async (req, res) => {
+ const playlists = await Playlist.find({
+  $or: [{ creator: req.user._id }, { collaborators: req.user._id }],
+ })
+  .sort({ createdAt: -1 })
+  .populate("creator", "name profilePicture");
+ res.status(StatusCodes.OK).json({
+  playlists,
+ });
+});
 
 //@desc - Get Playlist by ID
 //@route - GET /api/playlist/:id;
 
 //@access - Public
-const getPlaylistById = asyncHandler(async (req, res) => {});
+const getPlaylistById = asyncHandler(async (req, res) => {
+ const playlist = await Playlist.findById(req.params.id)
+  .populate("creator", "name profilePicture")
+  .populate("collaborators", "name profilePicture");
+ if (!playlist) {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("Playlist not found!");
+ }
+ //check if playlists is private and current user is not the creator or collaborator
+ if (
+  !playlist.isPublic &&
+  !(
+   req.user &&
+   (playlist.creator.equals(req.user._id) ||
+    playlist.collaborators.some((collab) => collab, equals(req.user._id)))
+  )
+ ) {
+  res.status(StatusCodes.FORBIDDEN);
+  throw new Error("This playlist is private");
+ }
+ res.status(StatusCodes.OK).json({ playlist });
+});
 
 //@desc - Update Playlist
 //@route - PUT /api/playlist/:id
