@@ -13,6 +13,10 @@ const {
 //@route - POST /api/playlist
 //@access - Private/ only admin can create album
 const createPlaylist = asyncHandler(async (req, res) => {
+ if (!req.body) {
+  res.status(StatusCodes.BAD_REQUEST);
+  throw new Error("Request body is required!");
+ }
  const { name, description, isPublic } = req.body;
  //Validations
  if (!name || !description) {
@@ -142,12 +146,53 @@ const getPlaylistById = asyncHandler(async (req, res) => {
 //@desc - Update Playlist
 //@route - PUT /api/playlist/:id
 //@access - Private
-const updatePlaylist = asyncHandler(async (req, res) => {});
+const updatePlaylist = asyncHandler(async (req, res) => {
+ const id = req.params.id;
+ if (!req.body) {
+  res.status(StatusCodes.BAD_REQUEST);
+  throw new Error("Request body is required!");
+ }
+ const { name, description, isPublic } = req.body;
+ const playlist = await Playlist.findById(id);
+ if (!playlist) {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("Playlist not found!");
+ }
+ //Check if current user is creator or collaborator
+ if (
+  !playlist.creator.equals(req.user.id) &&
+  !playlist.collaborators.some((collab) => collab.equals(req.user._id))
+ ) {
+  res.status(StatusCodes.FORBIDDEN);
+  throw new Error("Not authorized to update the playlist!");
+ }
+ if (name !== undefined) playlist.name = name;
+ if (description !== undefined) playlist.description = description;
+ //Only creator can change privacy settings
+ if (playlist.creator.equals(req.user._id)) {
+  if (isPublic !== undefined) playlist.isPublic = isPublic;
+ }
+ if (req.file) {
+  const result = await uploadToCloudinary(req.file.path, "spotify/playlist");
+  playlist.coverImage = result.secure_url;
+ }
+ await playlist.save();
+ res.status(StatusCodes.OK).json(playlist);
+});
 
 //@desc - Delete Album
 //@route - DELETE /api/playlist/:id
 //@access - Private
-const deletePlaylist = asyncHandler(async (req, res) => {});
+const deletePlaylist = asyncHandler(async (req, res) => {
+ const id = req.params.id;
+ const playlist = await Playlist.findById(id);
+ if (playlist) {
+  await Playlist.deleteOne({ _id: playlist._id });
+ } else {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("Playlist not found!");
+ }
+});
 
 //@desc - Add Songs to playlist
 //@route - PUT /api/playlist/:id/add-songs

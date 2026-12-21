@@ -29,7 +29,7 @@ playlistRouter.get("/:id", getPlaylistById);
 //Private Routes
 playlistRouter.post("/", protect, upload.single("coverImage"), createPlaylist);
 playlistRouter.get("/user/me", protect, getUserPlaylist);
-playlistRouter.put("/:id", protect, updatePlaylist);
+playlistRouter.put("/:id", protect, upload.single("coverImage"), updatePlaylist);
 playlistRouter.delete("/:id", protect, deletePlaylist);
 playlistRouter.put("/:id/add-songs", protect, addSongsToPlaylist);
 playlistRouter.put("/:id/remove-songs", protect, removeSongsToPlaylist);

@@ -14,6 +14,7 @@ const playlistRouter = require("./routes/playlistRoutes");
 const app = express();
 //Middleware
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 //Routes
 app.use("/api/users", userRouter);
 app.use("/api/artist", artistRouter);
