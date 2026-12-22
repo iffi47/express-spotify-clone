@@ -32,7 +32,7 @@ playlistRouter.get("/user/me", protect, getUserPlaylist);
 playlistRouter.put("/:id", protect, upload.single("coverImage"), updatePlaylist);
 playlistRouter.delete("/:id", protect, deletePlaylist);
 playlistRouter.put("/:id/add-songs", protect, addSongsToPlaylist);
-playlistRouter.put("/:id/remove-songs", protect, removeSongsToPlaylist);
+playlistRouter.put("/:id/remove-songs/:songId", protect, removeSongsToPlaylist);
 playlistRouter.put("/:id/add-colaborator", protect, addColaborator);
 playlistRouter.put("/:id/remove-colaborator", protect, removeColaborator);
 

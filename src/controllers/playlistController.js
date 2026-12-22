@@ -187,7 +187,12 @@ const deletePlaylist = asyncHandler(async (req, res) => {
  const id = req.params.id;
  const playlist = await Playlist.findById(id);
  if (playlist) {
-  await Playlist.deleteOne({ _id: playlist._id });
+  if (!playlist.creator.equals(req.user._id)) {
+   res.status(StatusCodes.FORBIDDEN);
+   throw new Error("Not Authorized to delete the data!");
+  }
+  await Playlist.deleteOne();
+  res.status(StatusCodes.OK).json({ message: "Playlist deleted this time!" });
  } else {
   res.status(StatusCodes.NOT_FOUND);
   throw new Error("Playlist not found!");
@@ -197,12 +202,80 @@ const deletePlaylist = asyncHandler(async (req, res) => {
 //@desc - Add Songs to playlist
 //@route - PUT /api/playlist/:id/add-songs
 //@access - Private
-const addSongsToPlaylist = asyncHandler(async (req, res) => {});
+const addSongsToPlaylist = asyncHandler(async (req, res) => {
+ const { songIds } = req.body;
+ if (!songIds || !Array.isArray(songIds)) {
+  res.status(StatusCodes.BAD_REQUEST);
+  throw new Error("Song ID's are required!");
+ }
+ //find the playlist
+ const playlist = await Playlist.findById(req.params.id);
+ if (!playlist) {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("Playlist not found!");
+ }
+ //Check if current user is creator or collaborator
+ if (
+  !playlist.creator.equals(req.user._id) &&
+  !playlist.collaborators.some((collab) => collab.equals(req.user._id))
+ ) {
+  res.status(StatusCodes.FORBIDDEN);
+  throw new Error("Not Authorized to modify this playlist");
+ }
+
+ //add songs to playlist
+ for (const songId of songIds) {
+  //check if song exists
+  const song = await Song.findById(songId);
+
+  if (!song) {
+   continue; //Skip if song doesn't exist
+  }
+
+  //Check if song already in a playlist
+  if (playlist.songs.includes(songId)) {
+   continue; //Skip if song is already in the playlist
+  }
+  //Add song to playlist
+  playlist.songs.push(songId);
+ }
+ await playlist.save();
+
+ res.status(StatusCodes.OK).json(playlist);
+});
 
 //@desc - Remove Songs to playlist
-//@route - PUT /api/playlist/:id/remove-songs
+//@route - PUT /api/playlist/:id/remove-songs/:songId
 //@access - Private
-const removeSongsToPlaylist = asyncHandler(async (req, res) => {});
+const removeSongsToPlaylist = asyncHandler(async (req, res) => {
+ //find the playlist
+ const playlist = await Playlist.findById(req.params.id);
+ if (!playlist) {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("Playlist not found!");
+ }
+ //Check if current user is creator or collaborator
+ if (
+  !playlist.creator.equals(req.user._id) &&
+  !playlist.collaborators.some((collab) => collab.equals(req.user._id))
+ ) {
+  res.status(StatusCodes.FORBIDDEN);
+  throw new Error("Not Authorized to modify this playlist");
+ }
+ const songId = req.params.songId;
+
+ //Check if song is in the  playlist
+ if (!playlist.songs.includes(songId)) {
+  res.status(StatusCodes.BAD_REQUEST);
+  throw new Error("Song is not available in the playlist");
+ }
+ //Remove songs from the playlist
+ playlist.songs = playlist.songs.filter((id) => {
+  id.toString() !== songId;
+ });
+ await playlist.save();
+ res.status(StatusCodes.OK).json({ message: "Song removed from the playlist" });
+});
 
 //@desc - Add Colaborator
 //@route - PUT /api/playlist/:id/add-colaborator
