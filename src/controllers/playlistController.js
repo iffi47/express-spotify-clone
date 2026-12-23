@@ -3,6 +3,7 @@ const { StatusCodes } = require("http-status-codes");
 const Song = require("../models/Song");
 const Artist = require("../models/Artist");
 const Playlist = require("../models/Playlist");
+const User = require("../models/User");
 const generateToken = require("../utils/generateToken");
 const {
  uploadToCloudinary,
@@ -280,17 +281,88 @@ const removeSongsToPlaylist = asyncHandler(async (req, res) => {
 //@desc - Add Colaborator
 //@route - PUT /api/playlist/:id/add-colaborator
 //@access - Private
-const addColaborator = asyncHandler(async (req, res) => {});
+const addColaborator = asyncHandler(async (req, res) => {
+ const userId = req.body.userId;
+ if (!userId) {
+  res.status(StatusCodes.BAD_REQUEST);
+  throw new Error("User ID is required!");
+ }
+ //Check if user exists
+ const user = await User.findById(userId);
+ if (!user) {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("User is not found!");
+ }
+
+ const playlist = await Playlist.findById(req.params.id);
+ if (!playlist) {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("Playlist not found!");
+ }
+ //Only creator can add collaborator
+ if (!playlist.creator.equals(req.user._id)) {
+  res.status(StatusCodes.FORBIDDEN);
+  throw new Error("Only the playlist creator can add collaborators");
+ }
+ //Checks if user is already a collaborator
+ if (playlist.collaborators.includes(userId)) {
+  res.status(StatusCodes.BAD_REQUEST);
+  throw new Error("This user is already included");
+ }
+ //aDuser to the collaborator
+ playlist.collaborators.push(userId);
+ await playlist.save();
+
+ res.status(StatusCodes.OK).json({ message: "Collaborator added!" });
+});
 
 //@desc - Remove Colaborator
 //@route - PUT /api/playlist/:id/remove-colaborator
 //@access - Private
-const removeColaborator = asyncHandler(async (req, res) => {});
+const removeColaborator = asyncHandler(async (req, res) => {
+ const userId = req.body.userId;
+ if (!userId) {
+  res.status(StatusCodes.BAD_REQUEST);
+  throw new Error("User ID is required!");
+ }
+ //Get the playlist
+ const playlist = await Playlist.findById(req.params.id);
+ if (!playlist) {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("Playlist not found!");
+ }
+ //Only creator can remove collaborator
+ if (!playlist.creator.equals(req.user._id)) {
+  res.status(StatusCodes.FORBIDDEN);
+  throw new Error("Only the playlist creator can remove collaborators");
+ }
+ //Checks if user is already removed from playlist as a collaborator
+ if (!playlist.collaborators.includes(userId)) {
+  res.status(StatusCodes.BAD_REQUEST);
+  throw new Error("This user is already removed!");
+ }
+ //Remove from playlist to the collaborator
+ playlist.collaborators = playlist.collaborators.filter((id) => {
+  id.toString() !== userId;
+ });
+ await playlist.save();
+
+ res.status(StatusCodes.OK).json({ message: "Collaborator removed!" });
+});
 
 //@desc - Get featured playlists
 //@route - GET /api/playlist/featured?limit=5
 //@access - Private
-const getFeaturedPlaylists = asyncHandler(async (req, res) => {});
+const getFeaturedPlaylists = asyncHandler(async (req, res) => {
+ const { limit = 5 } = req.query;
+ const filter = { isPublic: true };
+ const playlists = await Playlist.find(filter)
+  .limit(+limit)
+  .sort({ followers: -1 })
+  .populate("creator", "name profilePicture")
+  .populate("collaborators", "name profilePicture");
+ res.status(StatusCodes.OK).json({ playlists });
+});
 
 module.exports = {
  createPlaylist,
