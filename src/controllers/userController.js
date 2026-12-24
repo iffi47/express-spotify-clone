@@ -1,9 +1,9 @@
 const asyncHandler = require("express-async-handler");
 const { StatusCodes } = require("http-status-codes");
 const User = require("../models/User");
-require("../models/Song");
+const Song = require("../models/Song");
 require("../models/Album");
-require("../models/Artist");
+const Artist = require("../models/Artist");
 require("../models/Playlist");
 const generateToken = require("../utils/generateToken");
 const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
@@ -102,9 +102,75 @@ const updateUserProfile = asyncHandler(async (req, res) => {
  }
 });
 //Toggle Like Songs
-const toggleLikeSongs= asyncHandler(async (req, res) => {});
+const toggleLikeSongs = asyncHandler(async (req, res) => {
+ const songId = req.params.songId;
+ const user = await User.findById(req.user._id);
+ const song = await Song.findById(songId);
+ if (!song) {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("Song not found!");
+ }
+ if (!user) {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("User not found!");
+ }
+ //Check if song is already likes
+ const songIndex = user.likedSongs.indexOf(songId);
+ if (songIndex === -1) {
+  //Add songs to the liked songs
+  user.likedSongs.push(songId);
+  song.likes++;
+ } else {
+  user.likedSongs.splice(songIndex, -1);
+  song.likes--;
+ }
+ await user.save();
+ await song.save();
+ res.status(StatusCodes.OK).json({
+  likedSongs: user.likedSongs,
+  message:
+   songIndex === -1
+    ? "Song added to the liked songs!"
+    : "Song removed from the liked songs!",
+ });
+});
 //Toggle Follow Artist
-const toggleFollowArtist= asyncHandler(async (req, res) => {});
+const toggleFollowArtist = asyncHandler(async (req, res) => {
+ const artistId = req.params.artistId;
+ const user = await User.findById(req.user._id);
+ const artist = await Artist.findById(artistId);
+ if (!user) {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("User not found!");
+ }
+ if (!artist) {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("Artist not found!");
+ }
+ //check if artist is already followed
+ const artistIndex = user.followedArtists.findIndex(
+  (followedArtistId) => followedArtistId.toString() === artistId,
+ );
+ if (artistIndex === -1) {
+  //Add artist to followed artist
+  user.followedArtists.push(artistId);
+ } else {
+  //Remove artist from followed artists
+  user.followedArtists.splice(artistIndex, 1);
+ }
+ await user.save();
+ artist.followers = await User.countDocuments({
+  followedArtists: artist._id,
+ });
+ await artist.save();
+ res.status(StatusCodes.OK).json({
+  followedArtists: user.followedArtists,
+  message:
+   artistIndex === -1
+    ? "Artist has been followed!"
+    : "Artist has been unfollowed!",
+ });
+});
 //Toggle Follow Playlist
 const toggleFollowPlaylist= asyncHandler(async (req, res) => {});
 //Get Users

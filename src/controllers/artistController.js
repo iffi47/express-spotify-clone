@@ -110,7 +110,12 @@ const getArtists = asyncHandler(async (req, res) => {
   .limit(+limit)
   .skip(skip);
  res.status(StatusCodes.OK).json({
-  artists,
+  artists: artists.map((artist) => ({
+   ...artist.toObject(),
+   followers: Array.isArray(artist.followers)
+    ? Number(artist.followers[0] ?? 0)
+    : (artist.followers ?? 0),
+  })),
   page: +page,
   pages: Math.ceil(count / parseInt(limit)),
   totalArtist: count,

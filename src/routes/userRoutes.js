@@ -4,6 +4,9 @@ const {
  loginUser,
  getUserProfile,
  updateUserProfile,
+ toggleLikeSongs,
+ toggleFollowArtist,
+ toggleFollowPlaylist,
 } = require("../controllers/userController");
 const { protect } = require("../middlewares/auth");
 const userRouter = express.Router();
@@ -21,5 +24,7 @@ userRouter.put(
  upload.single("profilePicture"),
  updateUserProfile,
 );
+userRouter.put("/like-songs/:songId", protect, toggleLikeSongs);
+userRouter.put("/follow-artist/:artistId", protect, toggleFollowArtist);
 
 module.exports= userRouter
