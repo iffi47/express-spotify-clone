@@ -5,6 +5,7 @@ const Song = require("../models/Song");
 require("../models/Album");
 const Artist = require("../models/Artist");
 require("../models/Playlist");
+const Playlist = require("../models/Playlist");
 const generateToken = require("../utils/generateToken");
 const { uploadToCloudinary } = require("../utils/cloudinaryUpload");
 
@@ -172,10 +173,41 @@ const toggleFollowArtist = asyncHandler(async (req, res) => {
  });
 });
 //Toggle Follow Playlist
-const toggleFollowPlaylist= asyncHandler(async (req, res) => {});
-//Get Users
-const getUsers= asyncHandler(async (req, res) => {
-
+const toggleFollowPlaylist = asyncHandler(async (req, res) => {
+ const playlistId = req.params.id;
+ const user = await User.findById(req.user._id);
+ if (!user) {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("User nott found!");
+ }
+ const playlist = await Playlist.findById(playlistId);
+ if (!playlist) {
+  res.status(StatusCodes.NOT_FOUND);
+  throw new Error("Playlist not found!");
+ }
+ //Check if user have already followed the playlist
+ const playlistIndex = user.followedPlaylists.findIndex(
+  (followedPlaylistID) => {
+   followedPlaylistID.toString() === playlistId;
+  },
+ );
+ if (playlistIndex === -1) {
+  user.followedPlaylists.push(playlistId);
+  playlist.followers++;
+ } else {
+  user.followedPlaylists.splice(playlistIndex, -1);
+  if (playlist.followers > 0) {
+   playlist.followers--;
+  }
+ }
+ await Promise.all[(user.save(), playlist.save())];
+ res.status(StatusCodes.OK).json({
+  followedPlaylists: user.followedPlaylists,
+  message:
+   playlistIndex === -1
+    ? "Playlist have been followed"
+    : "Playlist have been unfollowed!",
+ });
 });
 
 module.exports = {
@@ -186,5 +218,4 @@ module.exports = {
  toggleLikeSongs,
  toggleFollowArtist,
  toggleFollowPlaylist,
- getUsers,
 };

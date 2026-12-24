@@ -26,5 +26,6 @@ userRouter.put(
 );
 userRouter.put("/like-songs/:songId", protect, toggleLikeSongs);
 userRouter.put("/follow-artist/:artistId", protect, toggleFollowArtist);
+userRouter.put("/follow-playlist/:id", protect, toggleFollowPlaylist);
 
 module.exports= userRouter
