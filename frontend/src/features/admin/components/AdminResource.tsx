@@ -22,6 +22,7 @@ interface AdminResourceProps<T> {
   title: string;
   /** Lower-case singular, such as "song". */
   noun: string;
+  addLabel?: string;
   list: ReturnType<typeof useListParams>;
   query: { data?: Page<T>; isLoading: boolean; error?: unknown; refetch: () => unknown };
   columns: Column<T>[];
@@ -39,6 +40,7 @@ type OpenForm<T> = { item?: T } | null;
 export const AdminResource = <T extends { _id: string }>({
   title,
   noun,
+  addLabel = `Add ${noun}`,
   list,
   query,
   columns,
@@ -84,7 +86,7 @@ export const AdminResource = <T extends { _id: string }>({
               />
             </Box>
             <Button variant="contained" startIcon={<AddIcon />} onClick={() => setForm({})}>
-              Add {noun}
+              {addLabel}
             </Button>
           </>
         }

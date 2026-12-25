@@ -36,14 +36,14 @@ test('an admin manages an artist, album and song', async ({ page }) => {
   await expect(dialog).toBeHidden();
 
   await page.getByRole('link', { name: 'Songs' }).click();
-  await page.getByRole('button', { name: 'Add song' }).click();
+  await page.getByRole('button', { name: 'Upload song' }).click();
   dialog = page.getByRole('dialog');
   await dialog.getByLabel('Title').fill(song);
   await dialog.getByRole('combobox', { name: /^Artist/ }).fill(artist);
   await page.getByRole('option', { name: artist }).click();
   await dialog.getByLabel('Choose audio').setInputFiles(silentWav(3));
   await expect(dialog.getByLabel('Length in seconds')).toHaveValue('3');
-  await dialog.getByRole('button', { name: 'Add song' }).click();
+  await dialog.getByRole('button', { name: 'Upload song' }).click();
   await expect(dialog).toBeHidden();
 
   await page.getByRole('textbox', { name: 'Search songs' }).fill(song);

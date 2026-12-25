@@ -65,8 +65,13 @@ These would damage data, so the buttons are disabled. After fixing the backend, 
 | Feature           | What the backend does                                                                                                | Where                                       |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
 | Delete playlist   | `Playlist.deleteOne()` has no filter, so it deletes the first playlist in the database                               | `playlistController.js`, `deletePlaylist`   |
-| Unlike a song     | `splice(index, -1)` removes nothing, yet the like count drops                                                        | `userController.js`, `toggleLikeSongs`      |
 | Unfollow playlist | The `findIndex` callback returns nothing, so every request adds another follow. The `splice` below it also needs `1` | `userController.js`, `toggleFollowPlaylist` |
+
+## Needs a corrected backend
+
+Unlike uses the same `PUT /users/like-songs/:songId` as like. It needs `splice(songIndex, 1)` in
+`toggleLikeSongs` (`userController.js`). With `splice(songIndex, -1)`, the like stays and the song's
+like count drops on every press. The app then says that the server didn't remove it.
 
 ## Problems the app works around
 

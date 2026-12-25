@@ -107,7 +107,7 @@ describe('route guards', () => {
   it('lets admins in', async () => {
     useProfile(makeProfile({ isAdmin: true }));
     renderApp('/admin/songs', { token: 'token' });
-    expect(await screen.findByRole('button', { name: 'Add song' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Upload song' })).toBeInTheDocument();
   });
 
   it('ends the session when the backend rejects the token', async () => {

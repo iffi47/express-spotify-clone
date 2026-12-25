@@ -1,5 +1,6 @@
 import { BrowsePage } from '@/components/common/BrowsePage';
 import { PAGE_SIZE } from '@/constants/config';
+import { UploadSongButton } from '@/features/admin/components/UploadSongButton';
 import { useListParams } from '@/hooks/useListParams';
 import { useGetSongsQuery } from '../api/songsApi';
 import { PlayableSongList } from '../components/PlayableSongList';
@@ -19,6 +20,7 @@ const SongsPage = () => {
       query={query}
       skeleton="rows"
       emptyTitle="No songs have been added yet"
+      actions={<UploadSongButton />}
     >
       {(songs) => <PlayableSongList songs={songs} label="Songs" />}
     </BrowsePage>

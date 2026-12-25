@@ -3,7 +3,7 @@ export const APP_NAME = 'Spindle';
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 /**
- * The current backend corrupts data on playlist delete, song unlike and
+ * The current backend corrupts data on playlist delete and
  * playlist unfollow. Those controls stay disabled until this flag is on.
  */
 export const BACKEND_FIXES_APPLIED = import.meta.env.VITE_BACKEND_FIXES_APPLIED === 'true';

@@ -23,15 +23,16 @@ npm run dev
 ```
 
 Open http://localhost:5173. To reach the admin area, set `isAdmin: true` on your user in MongoDB,
-because the API has no way to create an admin.
+because the API has no way to create an admin. Admins also get an **Upload song** button on the Songs
+page. The backend refuses uploads from everyone else.
 
 ## Environment variables
 
-| Variable                     | Default                 | Purpose                                                                                                                                             |
-| ---------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VITE_API_BASE_URL`          | `/api`                  | What the browser calls                                                                                                                              |
-| `API_PROXY_TARGET`           | `http://localhost:5000` | Where the dev and preview servers forward `/api`                                                                                                    |
-| `VITE_BACKEND_FIXES_APPLIED` | `false`                 | Turns on playlist delete, unlike and unfollow playlist. Read [the API notes](docs/API_INTEGRATION.md#switched-off-until-the-backend-is-fixed) first |
+| Variable                     | Default                 | Purpose                                                                                                                                     |
+| ---------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_API_BASE_URL`          | `/api`                  | What the browser calls                                                                                                                      |
+| `API_PROXY_TARGET`           | `http://localhost:5000` | Where the dev and preview servers forward `/api`                                                                                            |
+| `VITE_BACKEND_FIXES_APPLIED` | `false`                 | Turns on playlist delete and unfollow playlist. Read [the API notes](docs/API_INTEGRATION.md#switched-off-until-the-backend-is-fixed) first |
 
 ## Commands
 

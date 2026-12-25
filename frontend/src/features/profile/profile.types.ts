@@ -7,7 +7,8 @@ export interface Profile {
   isAdmin: boolean;
   profilePicture: string;
   createdAt?: string;
-  likedSongs: { _id: string; title: string; duration: number }[];
+  /** Look songs up by id: liking a song updates this list with ids only. */
+  likedSongs: { _id: string }[];
   likedAlbums: AlbumRef[];
   followedArtists: ArtistRef[];
   followedPlaylists: { _id: string; name: string; coverImage?: string }[];

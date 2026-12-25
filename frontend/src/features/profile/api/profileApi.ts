@@ -1,7 +1,12 @@
 import { baseApi } from '@/api/baseApi';
+import { adjustSongLikes } from '@/features/songs/api/adjustSongLikes';
 import type { MessageResponse } from '@/types/common';
 import { uniqueById } from '@/utils/lists';
 import type { Profile } from '../profile.types';
+
+interface LikeSongResponse extends MessageResponse {
+  likedSongs: string[];
+}
 
 export const profileApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
@@ -18,9 +23,24 @@ export const profileApi = baseApi.injectEndpoints({
       query: (body) => ({ url: '/users/profile', method: 'PUT', body }),
       invalidatesTags: ['Profile', 'Playlist'],
     }),
-    toggleLikeSong: build.mutation<MessageResponse, string>({
+    toggleLikeSong: build.mutation<LikeSongResponse, string>({
       query: (songId) => ({ url: `/users/like-songs/${songId}`, method: 'PUT' }),
-      invalidatesTags: ['Profile', 'Song'],
+      // The response holds the new liked list, so update the cache instead of refetching.
+      onQueryStarted: async (songId, { dispatch, getState, queryFulfilled }) => {
+        const { data: before } = profileApi.endpoints.getProfile.select()(getState());
+        const wasLiked = before?.likedSongs.some(({ _id }) => _id === songId);
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(
+            profileApi.util.updateQueryData('getProfile', undefined, (profile) => {
+              profile.likedSongs = data.likedSongs.map((_id) => ({ _id }));
+            }),
+          );
+          dispatch(adjustSongLikes(songId, wasLiked ? -1 : 1));
+        } catch {
+          // Nothing was changed, and the button reports the error.
+        }
+      },
     }),
     toggleFollowArtist: build.mutation<MessageResponse, string>({
       query: (artistId) => ({ url: `/users/follow-artist/${artistId}`, method: 'PUT' }),

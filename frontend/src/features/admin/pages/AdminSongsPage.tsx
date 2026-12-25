@@ -52,6 +52,7 @@ const AdminSongsPage = () => {
     <AdminResource
       title="Songs"
       noun="song"
+      addLabel="Upload song"
       list={list}
       query={query}
       columns={columns}

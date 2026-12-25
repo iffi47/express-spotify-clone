@@ -21,9 +21,9 @@ beforeEach(() => {
 
 it('requires an artist, audio and length for a new song', async () => {
   const { user } = renderApp('/admin/songs', { token: 'token' });
-  await user.click(await screen.findByRole('button', { name: 'Add song' }));
+  await user.click(await screen.findByRole('button', { name: 'Upload song' }));
   const dialog = within(await screen.findByRole('dialog'));
-  await user.click(dialog.getByRole('button', { name: 'Add song' }));
+  await user.click(dialog.getByRole('button', { name: 'Upload song' }));
 
   expect(await dialog.findByText('Enter a title.')).toBeInTheDocument();
   expect(dialog.getByText('Choose an artist.')).toBeInTheDocument();
@@ -70,4 +70,18 @@ it('asks before deleting', async () => {
   await user.click(dialog.getByRole('button', { name: 'Delete song' }));
   expect(await screen.findByText('Deleted "Song a"')).toBeInTheDocument();
   expect(remove).toHaveBeenCalledOnce();
+});
+
+it('lets admins upload from the Songs page', async () => {
+  const { user } = renderApp('/songs', { token: 'token' });
+  await user.click(await screen.findByRole('button', { name: 'Upload song' }));
+  expect(await screen.findByRole('dialog', { name: 'Upload song' })).toBeInTheDocument();
+});
+
+it('hides the upload button from other listeners, because the backend refuses them', async () => {
+  server.use(http.get(api('/users/profile'), () => HttpResponse.json(makeProfile())));
+  renderApp('/songs', { token: 'token' });
+  await screen.findByRole('link', { name: 'Song a' });
+  await screen.findByRole('button', { name: 'Account menu' });
+  expect(screen.queryByRole('button', { name: 'Upload song' })).not.toBeInTheDocument();
 });

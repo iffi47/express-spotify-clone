@@ -66,14 +66,14 @@ export const SongFormDialog = ({ song, onClose }: SongFormDialogProps) => {
         })
       : await create(toNewSongBody(values));
     if (error) return;
-    notify.success(song ? 'Song saved' : 'Song added');
+    notify.success(song ? 'Song saved' : 'Song uploaded');
     onClose();
   });
 
   return (
     <FormDialog
-      title={song ? 'Edit song' : 'Add song'}
-      submitLabel={song ? 'Save song' : 'Add song'}
+      title={song ? 'Edit song' : 'Upload song'}
+      submitLabel={song ? 'Save song' : 'Upload song'}
       isSaving={creation.isLoading || updating.isLoading}
       error={creation.error ?? updating.error}
       onSubmit={save}

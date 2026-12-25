@@ -2,7 +2,6 @@ import FavoriteIcon from '@mui/icons-material/Favorite';
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import IconButton from '@mui/material/IconButton';
 import { HintedAction } from '@/components/common/HintedAction';
-import { BACKEND_FIXES_APPLIED } from '@/constants/config';
 import { useLoginGate } from '@/features/auth/hooks/useLoginGate';
 import { useSession } from '@/features/auth/hooks/useSession';
 import { useNotify } from '@/features/notifications/useNotify';
@@ -20,18 +19,26 @@ export const LikeButton = ({ songId, title }: LikeButtonProps) => {
   const [toggleLike, { isLoading }] = useToggleLikeSongMutation();
 
   const isLiked = Boolean(user?.likedSongs.some((song) => song._id === songId));
-  // The unfixed backend never removes a like, but lowers the song's like count.
-  const isLocked = isLiked && !BACKEND_FIXES_APPLIED;
   const label = `${isLiked ? 'Unlike' : 'Like'} ${title}`;
 
-  const toggle = () => toggleLike(songId).unwrap().catch(notify.error);
+  const toggle = async () => {
+    try {
+      const { likedSongs } = await toggleLike(songId).unwrap();
+      // A backend that still has the unlike bug answers with the song left in the list.
+      if (isLiked && likedSongs.includes(songId)) {
+        notify.info(`The server didn't remove "${title}" from your liked songs.`);
+      }
+    } catch (error) {
+      notify.error(error);
+    }
+  };
 
   return (
-    <HintedAction hint={isLocked ? "Liked. Unliking isn't available yet." : label}>
+    <HintedAction hint={label}>
       <IconButton
         size="small"
         aria-label={label}
-        disabled={isLocked || isLoading}
+        disabled={isLoading}
         onClick={() => requireLogin(() => void toggle())}
         sx={{ color: 'text.secondary' }}
       >

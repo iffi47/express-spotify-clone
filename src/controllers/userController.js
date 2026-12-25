@@ -122,7 +122,7 @@ const toggleLikeSongs = asyncHandler(async (req, res) => {
   user.likedSongs.push(songId);
   song.likes++;
  } else {
-  user.likedSongs.splice(songIndex, -1);
+  user.likedSongs.splice(songIndex, 1);
   song.likes--;
  }
  await user.save();
